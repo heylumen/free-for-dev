@@ -1,0 +1,36 @@
+name: 同步上游（强制镜像）
+
+# 作用：让本 fork 的 master 分支与上游 ripienaar/free-for-dev 的 master 保持一致。
+# 策略：强制镜像（覆盖）——直接丢弃 fork 上的本地改动，完全以最近上游为准。
+# 触发：每天 UTC 0:00 自动运行；也可在 Actions 页面手动 "Run workflow" 立即触发。
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 配置 Git 身份
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: 拉取上游并强制镜像到 master
+        run: |
+          git remote add upstream https://github.com/ripienaar/free-for-dev.git
+          git fetch upstream master
+          # 强制将 fork 的 master 重置为与 upstream/master 完全一致
+          git push --force origin "upstream/master:master"
