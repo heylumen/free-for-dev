@@ -1,7 +1,8 @@
-name: 同步上游（强制镜像）
+name: 同步上游
 
-# 作用：让本 fork 的 master 分支与上游 ripienaar/free-for-dev 的 master 保持一致。
-# 策略：强制镜像（覆盖）——直接丢弃 fork 上的本地改动，完全以最近上游为准。
+# 作用：让本 fork 的 master 跟随上游 ripienaar/free-for-dev 的 master 最新内容。
+# 策略：合并（merge）——把上游改动合进来，同时保留 fork 自有的 .github/workflows/ 等文件，
+#       避免“强制镜像”会删掉本工作流文件、导致自动化自我毁灭的问题。
 # 触发：每天 UTC 0:00 自动运行；也可在 Actions 页面手动 "Run workflow" 立即触发。
 
 on:
@@ -28,9 +29,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: 拉取上游并强制镜像到 master
+      - name: 合并上游最新改动
         run: |
           git remote add upstream https://github.com/ripienaar/free-for-dev.git
           git fetch upstream master
-          # 强制将 fork 的 master 重置为与 upstream/master 完全一致
-          git push --force origin "upstream/master:master"
+          # 把上游最新内容合并进来；fork 自有的工作流文件会被保留
+          git merge upstream/master --no-edit
+          git push origin master
